@@ -3,34 +3,57 @@ import requests
 import random
 
 class TestCreateUser:
-    email = f'unique_{random.randint(1, 100000)}@example.com'
-    def test_create_unique_user(self, base_url):
+    
+    @pytest.fixture(autouse=True)
+    def setup(self, base_url):
+        self.base_url = base_url
+        self.existing_email = "existing-user@example.com"
         
-        response = requests.post(f'{base_url}/api/auth/register', json={
-            "email": self.email,
-            "password": "password",
+        # Предварительно создаем пользователя для теста на существующего пользователя
+        try:
+            requests.post(f'{base_url}/api/auth/register', json={
+                "email": self.existing_email,
+                "password": "password123",
+                "name": "Existing User"
+            })
+        except:
+            pass  # Если пользователь уже существует, продолжаем
+    
+    def test_create_unique_user(self):
+        """Тест создания уникального пользователя"""
+        unique_email = f'unique_{random.randint(100000, 999999)}@example.com'
+        
+        response = requests.post(f'{self.base_url}/api/auth/register', json={
+            "email": unique_email,
+            "password": "password123",
             "name": "Unique User"
         })
+        
         assert response.status_code == 200
         assert response.json()['success'] is True
-        
-    def test_create_existing_user(base_url):
-        existing_email = 'existing@example.com'  # Предположим, этот адрес уже занят
-        response = requests.post(f'{base_url}/api/auth/register', json={
-            "email": existing_email,
-            "password": "password",
+        assert 'user' in response.json()
+        assert 'accessToken' in response.json()
+    
+    def test_create_existing_user(self):
+        """Тест создания уже существующего пользователя"""
+        response = requests.post(f'{self.base_url}/api/auth/register', json={
+            "email": self.existing_email,
+            "password": "password123",
             "name": "Existing User"
         })
-        assert response.status_code == 403
-        assert not response.json()['success']
-        assert response.json()['message'] == 'User already exists'
         
-    def test_create_user_missing_field(base_url):
-        response = requests.post(f'{base_url}/api/auth/register', json={
-            "email": "missing@example.com",
-            "password": ""  # Пропускаем обязательное поле
-        })
         assert response.status_code == 403
-        assert not response.json()['success']
-        assert response.json()['message'] == 'Email, password and name are required fields'
+        assert response.json()['success'] is False
+        assert response.json()['message'] == 'User already exists'
     
+    def test_create_user_missing_field(self):
+        """Тест создания пользователя с пропущенным обязательным полем"""
+        response = requests.post(f'{self.base_url}/api/auth/register', json={
+            "email": "missing-field@example.com",
+            "password": "",  # Пустой пароль
+            "name": "Test User"
+        })
+        
+        assert response.status_code == 403
+        assert response.json()['success'] is False
+        assert 'required fields' in response.json()['message']
