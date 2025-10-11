@@ -9,7 +9,6 @@ class TestCreateUser:
         self.base_url = base_url
         self.existing_email = "existing-user@example.com"
         
-        # Предварительно создаем пользователя для теста на существующего пользователя
         try:
             requests.post(f'{base_url}/api/auth/register', json={
                 "email": self.existing_email,
@@ -17,7 +16,7 @@ class TestCreateUser:
                 "name": "Existing User"
             })
         except:
-            pass  # Если пользователь уже существует, продолжаем
+            pass  
     
     def test_create_unique_user(self):
         """Тест создания уникального пользователя"""

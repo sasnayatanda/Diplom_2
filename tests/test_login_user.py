@@ -6,7 +6,6 @@ class TestLoginUser:
     @pytest.fixture(autouse=True)
     def setup(self, base_url):
         self.base_url = base_url
-        # Создаем тестового пользователя для логина
         self.test_email = "test-login@example.com"
         self.test_password = "password123"
         
@@ -17,7 +16,7 @@ class TestLoginUser:
                 "name": "Test Login User"
             })
         except:
-            pass  # Если пользователь уже существует, продолжаем
+            pass  
     
     def test_login_existing_user(self):
         """Тест входа под существующим пользователем"""
