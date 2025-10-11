@@ -1,53 +1,40 @@
 import pytest
 import requests
+import allure
+from conftest import BASE_URL, auth_token
 
 class TestCreateOrder:
     
-    @pytest.fixture(autouse=True)
-    def setup(self, base_url):
-        self.base_url = base_url
-        login_data = {
-            "email": "test-order-user@example.com",
-            "password": "password123"
-        }
-        response = requests.post(f'{base_url}/api/auth/login', json=login_data)
-        
-        if response.status_code == 200:
-            self.token = response.json()['accessToken']
-        else:
-            self.token = None
-            pytest.skip("Не удалось авторизоваться")
-    
-    def test_create_order_with_authorization(self):
+    @allure.title("Создание заказа с авторизацией")
+    def test_create_order_with_authorization(self, auth_token):
         """Создание заказа с авторизацией"""
-        if not self.token:
-            pytest.skip("Требуется авторизация")
-            
         order_data = {
             "ingredients": ["60d3b41abdacab0026a733c6", "609646e4dc916e00276b2870"]
         }
         
         response = requests.post(
-            f'{self.base_url}/api/orders',
-            headers={'Authorization': self.token},
+            f'{BASE_URL}/api/orders',
+            headers={'Authorization': auth_token},
             json=order_data
         )
         
         assert response.status_code == 200
         assert response.json()['success'] == True
+        assert 'order' in response.json()
+        assert 'name' in response.json()['order']
+        assert 'number' in response.json()['order']
+        assert 'ingredients' in response.json()['order']
     
-    def test_create_order_with_ingredients(self):
+    @allure.title("Создание заказа с ингредиентами")
+    def test_create_order_with_ingredients(self, auth_token):
         """Создание заказа с ингредиентами"""
-        if not self.token:
-            pytest.skip("Требуется авторизация")
-            
         order_data = {
             "ingredients": ["60d3b41abdacab0026a733c6", "609646e4dc916e00276b2870"]
         }
         
         response = requests.post(
-            f'{self.base_url}/api/orders',
-            headers={'Authorization': self.token},
+            f'{BASE_URL}/api/orders',
+            headers={'Authorization': auth_token},
             json=order_data
         )
         
@@ -55,8 +42,11 @@ class TestCreateOrder:
         assert response.json()['success'] == True
         assert 'order' in response.json()
         assert 'number' in response.json()['order']
+        assert 'name' in response.json()['order']
+        assert 'status' in response.json()['order']
+        assert 'ingredients' in response.json()['order']
 
-    
+    @allure.title("Создание заказа без авторизации")
     def test_order_without_authorization(self):
         """Создание заказа без авторизации"""
         order_data = {
@@ -64,42 +54,43 @@ class TestCreateOrder:
         }
         
         response = requests.post(
-            f'{self.base_url}/api/orders',
+            f'{BASE_URL}/api/orders',
             json=order_data
         )
         
         assert response.status_code == 400
+        assert response.json()['success'] == False
+        assert 'message' in response.json()
+        assert 'You should be authorised' in response.json()['message']
     
-    def test_order_without_ingredients(self):
+    @allure.title("Создание заказа без ингредиентов")
+    def test_order_without_ingredients(self, auth_token):
         """Создание заказа без ингредиентов"""
-        if not self.token:
-            pytest.skip("Требуется авторизация")
-            
         response = requests.post(
-            f'{self.base_url}/api/orders',
-            headers={'Authorization': self.token},
+            f'{BASE_URL}/api/orders',
+            headers={'Authorization': auth_token},
             json={"ingredients": []}
         )
         
         assert response.status_code == 400
         assert response.json()['success'] == False
+        assert 'message' in response.json()
         assert 'Ingredient ids must be provided' in response.json()['message']
     
-    def test_order_with_invalid_ingredient_hash(self):
+    @allure.title("Создание заказа с невалидным хешем ингредиента")
+    def test_order_with_invalid_ingredient_hash(self, auth_token):
         """Создание заказа с невалидным хешем ингредиента"""
-        if not self.token:
-            pytest.skip("Требуется авторизация")
-            
         order_data = {
             "ingredients": ["invalid_hash_12345"]
         }
         
         response = requests.post(
-            f'{self.base_url}/api/orders',
-            headers={'Authorization': self.token},
+            f'{BASE_URL}/api/orders',
+            headers={'Authorization': auth_token},
             json=order_data
         )
         
-        assert response.status_code in [400, 500]
+        assert response.status_code == 400
+        assert response.json()['success'] == False
         if response.status_code == 400:
-            assert response.json()['success'] == False
+            assert 'message' in response.json()
