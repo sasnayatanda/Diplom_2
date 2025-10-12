@@ -1,0 +1,20 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Virtual environment
+venv/
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+
+__pycache__/conftest.cpython-313-pytest-8.4.2.pyc
+
+tests/__pycache__/__init__.cpython-313.pyc
+
+
