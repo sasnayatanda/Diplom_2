@@ -2,20 +2,9 @@ import pytest
 import requests
 import random
 import allure
-from conftest import BASE_URL
-from data.test_data import EXISTING_USER
+from conftest import BASE_URL, existing_user_data
 
 class TestCreateUser:
-    
-    @pytest.fixture(autouse=True)
-    def setup(self):
-        self.base_url = BASE_URL
-        self.existing_email = EXISTING_USER["email"]
-        
-        try:
-            requests.post(f'{BASE_URL}/api/auth/register', json=EXISTING_USER)
-        except:
-            pass
     
     @allure.title("Тест создания уникального пользователя")
     def test_create_unique_user(self):
@@ -44,9 +33,9 @@ class TestCreateUser:
         assert user_data['name'] == user_name
     
     @allure.title("Тест создания уже существующего пользователя")
-    def test_create_existing_user(self):
+    def test_create_existing_user(self, existing_user_data):
         """Тест создания уже существующего пользователя"""
-        response = requests.post(f'{BASE_URL}/api/auth/register', json=EXISTING_USER)
+        response = requests.post(f'{BASE_URL}/api/auth/register', json=existing_user_data)
         
         assert response.status_code == 403
         assert response.json()['success'] is False
